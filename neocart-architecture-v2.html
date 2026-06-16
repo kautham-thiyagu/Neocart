@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeoCart — Architecture Diagram</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:            #0c0e14;
+  --surface:       #13161f;
+  --surface-2:     #1a1e2c;
+  --surface-3:     #1f2433;
+  --border:        #252b3b;
+  --border-bright: #2f3a50;
+  --text:          #dde4f0;
+  --muted:         #7a8499;
+  --faint:         #3d4459;
+  --teal:   #2dd4bf; --teal-d:   rgba(45,212,191,0.12);  --teal-b:  rgba(45,212,191,0.3);
+  --blue:   #60a5fa; --blue-d:   rgba(96,165,250,0.12);  --blue-b:  rgba(96,165,250,0.3);
+  --purple: #a78bfa; --purple-d: rgba(167,139,250,0.12); --purple-b:rgba(167,139,250,0.3);
+  --green:  #4ade80; --green-d:  rgba(74,222,128,0.10);  --green-b: rgba(74,222,128,0.3);
+  --orange: #fb923c; --orange-d: rgba(251,146,60,0.12);  --orange-b:rgba(251,146,60,0.3);
+  --yellow: #fbbf24; --yellow-d: rgba(251,191,36,0.10);  --yellow-b:rgba(251,191,36,0.3);
+  --red:    #f87171; --red-d:    rgba(248,113,113,0.10); --red-b:   rgba(248,113,113,0.3);
+  --pink:   #f472b6; --pink-d:   rgba(244,114,182,0.10); --pink-b:  rgba(244,114,182,0.3);
+  --cyan:   #67e8f9; --cyan-d:   rgba(103,232,249,0.10); --cyan-b:  rgba(103,232,249,0.3);
+  --font: 'Inter', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{-webkit-font-smoothing:antialiased;scroll-behavior:smooth;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;padding:36px 20px 72px;}
+
+/* ── HEADER ── */
+.header{text-align:center;margin-bottom:44px;}
+.logo{display:inline-flex;align-items:center;gap:14px;margin-bottom:10px;}
+.logo-mark{
+  width:48px;height:48px;border-radius:12px;
+  background:linear-gradient(135deg,var(--teal),var(--blue));
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+  box-shadow:0 0 24px rgba(45,212,191,0.25);
+}
+.logo-name{font-size:28px;font-weight:700;background:linear-gradient(90deg,var(--teal),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.tagline{font-size:13px;color:var(--muted);letter-spacing:.07em;text-transform:uppercase;}
+
+/* ── CANVAS ── */
+.canvas{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:0;}
+
+/* ── ZONE (layer wrapper) ── */
+.zone{
+  border:1px solid var(--border);border-radius:14px;
+  padding:22px 22px 26px;position:relative;margin-bottom:0;
+}
+.zone-title{
+  position:absolute;top:-11px;left:18px;
+  font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;
+  padding:2px 11px;border-radius:20px;border:1px solid;
+}
+.z-client   {border-color:var(--blue-b);  background:rgba(96,165,250,0.03);}
+.z-client   .zone-title{background:var(--blue-d);  color:var(--blue);  border-color:var(--blue-b);}
+.z-gateway  {border-color:var(--teal-b);  background:rgba(45,212,191,0.03);}
+.z-gateway  .zone-title{background:var(--teal-d);  color:var(--teal);  border-color:var(--teal-b);}
+.z-infra    {border-color:var(--purple-b);background:rgba(167,139,250,0.03);}
+.z-infra    .zone-title{background:var(--purple-d);color:var(--purple);border-color:var(--purple-b);}
+.z-services {border-color:var(--green-b); background:rgba(74,222,128,0.02);}
+.z-services .zone-title{background:var(--green-d); color:var(--green); border-color:var(--green-b);}
+.z-data     {border-color:var(--yellow-b);background:rgba(251,191,36,0.02);}
+.z-data     .zone-title{background:var(--yellow-d);color:var(--yellow);border-color:var(--yellow-b);}
+.z-cicd     {border-color:var(--pink-b);  background:rgba(244,114,182,0.02);}
+.z-cicd     .zone-title{background:var(--pink-d);  color:var(--pink);  border-color:var(--pink-b);}
+
+/* ── ROW ── */
+.row{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;justify-content:center;align-items:stretch;}
+.row-start{justify-content:flex-start;}
+
+/* ── NODE ── */
+.node{
+  display:flex;flex-direction:column;align-items:center;gap:7px;
+  padding:15px 16px 16px;
+  background:var(--surface);
+  border:1px solid var(--border);border-radius:10px;
+  min-width:130px;flex:1;max-width:190px;
+  cursor:default;position:relative;
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+.node:hover{transform:translateY(-4px);box-shadow:0 10px 28px rgba(0,0,0,.5);}
+.node-icon{width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.node-name{font-size:12px;font-weight:700;text-align:center;color:var(--text);}
+.node-desc{font-size:11px;color:var(--muted);text-align:center;line-height:1.55;}
+.tag{font-family:var(--mono);font-size:9.5px;padding:2px 7px;border-radius:20px;border:1px solid;font-weight:600;margin-top:2px;}
+.port{
+  position:absolute;top:-9px;right:10px;
+  font-family:var(--mono);font-size:9px;font-weight:600;
+  padding:1px 7px;border-radius:20px;border:1px solid;
+}
+
+/* accent helpers */
+.ac-teal  {border-color:var(--teal-b);}  .ac-teal:hover{border-color:var(--teal);}  .ac-teal .node-icon{background:var(--teal-d);}  .ac-teal .tag,.ac-teal .port{color:var(--teal);border-color:var(--teal-b);background:var(--teal-d);}
+.ac-blue  {border-color:var(--blue-b);}  .ac-blue:hover{border-color:var(--blue);}  .ac-blue .node-icon{background:var(--blue-d);}  .ac-blue .tag,.ac-blue .port{color:var(--blue);border-color:var(--blue-b);background:var(--blue-d);}
+.ac-purple{border-color:var(--purple-b);}.ac-purple:hover{border-color:var(--purple);}.ac-purple .node-icon{background:var(--purple-d);}.ac-purple .tag,.ac-purple .port{color:var(--purple);border-color:var(--purple-b);background:var(--purple-d);}
+.ac-green {border-color:var(--green-b);} .ac-green:hover{border-color:var(--green);} .ac-green .node-icon{background:var(--green-d);} .ac-green .tag,.ac-green .port{color:var(--green);border-color:var(--green-b);background:var(--green-d);}
+.ac-orange{border-color:var(--orange-b);}.ac-orange:hover{border-color:var(--orange);}.ac-orange .node-icon{background:var(--orange-d);}.ac-orange .tag,.ac-orange .port{color:var(--orange);border-color:var(--orange-b);background:var(--orange-d);}
+.ac-yellow{border-color:var(--yellow-b);}.ac-yellow:hover{border-color:var(--yellow);}.ac-yellow .node-icon{background:var(--yellow-d);}.ac-yellow .tag,.ac-yellow .port{color:var(--yellow);border-color:var(--yellow-b);background:var(--yellow-d);}
+.ac-pink  {border-color:var(--pink-b);}  .ac-pink:hover{border-color:var(--pink);}  .ac-pink .node-icon{background:var(--pink-d);}  .ac-pink .tag,.ac-pink .port{color:var(--pink);border-color:var(--pink-b);background:var(--pink-d);}
+.ac-cyan  {border-color:var(--cyan-b);}  .ac-cyan:hover{border-color:var(--cyan);}  .ac-cyan .node-icon{background:var(--cyan-d);}  .ac-cyan .tag,.ac-cyan .port{color:var(--cyan);border-color:var(--cyan-b);background:var(--cyan-d);}
+
+/* ── WIDE NODE (full-width row) ── */
+.node-wide{flex-direction:row;max-width:100%;width:100%;align-items:center;text-align:left;gap:14px;padding:14px 18px;}
+.node-wide .node-icon{flex-shrink:0;}
+.node-wide .node-info{display:flex;flex-direction:column;gap:4px;flex:1;}
+.node-wide .node-name,.node-wide .node-desc{text-align:left;}
+
+/* ── ARROW BRIDGE ── */
+.bridge{
+  display:flex;align-items:center;justify-content:center;
+  gap:12px;padding:6px 0;position:relative;
+}
+.bridge-line{height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--border),transparent);}
+.bridge-center{display:flex;flex-direction:column;align-items:center;gap:0;}
+.bridge-shaft{width:2px;height:20px;background:linear-gradient(to bottom,var(--border-bright),transparent);}
+.bridge-arrow{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--border-bright);}
+.bridge-label{font-size:10px;font-family:var(--mono);color:var(--faint);margin-top:4px;white-space:nowrap;}
+
+/* ── STARTUP ORDER BADGE ── */
+.order-badge{
+  position:absolute;top:-9px;left:18px;
+  font-family:var(--mono);font-size:9px;font-weight:700;
+  padding:1px 8px;border-radius:20px;
+  background:rgba(167,139,250,0.15);color:var(--purple);
+  border:1px solid var(--purple-b);
+}
+
+/* ── JWT BAND ── */
+.jwt-band{
+  display:flex;align-items:center;gap:10px;
+  margin-top:14px;padding:10px 15px;
+  background:rgba(248,113,113,0.07);
+  border:1px solid rgba(248,113,113,0.2);
+  border-radius:8px;
+}
+.jwt-band span{font-size:12px;color:var(--muted);}
+.jwt-band strong{color:var(--red);}
+.jwt-band code{font-family:var(--mono);font-size:10px;color:var(--red);background:rgba(248,113,113,0.1);padding:1px 5px;border-radius:4px;}
+
+/* ── REST TEMPLATE BAND ── */
+.comm-band{
+  display:flex;align-items:center;gap:10px;
+  margin-top:12px;padding:10px 15px;
+  background:rgba(103,232,249,0.06);
+  border:1px solid rgba(103,232,249,0.2);
+  border-radius:8px;
+}
+.comm-band span{font-size:12px;color:var(--muted);}
+.comm-band strong{color:var(--cyan);}
+
+/* ── NETWORK BAND ── */
+.net-band{
+  display:flex;align-items:center;gap:10px;
+  margin-top:12px;padding:10px 15px;
+  background:rgba(167,139,250,0.06);
+  border:1px solid rgba(167,139,250,0.2);
+  border-radius:8px;
+}
+.net-band span{font-size:12px;color:var(--muted);}
+.net-band strong{color:var(--purple);}
+.net-band code{font-family:var(--mono);font-size:10px;color:var(--purple);background:rgba(167,139,250,0.1);padding:1px 5px;border-radius:4px;}
+
+/* ── DOCKER COMPOSE BOOT ORDER ── */
+.boot-order{
+  max-width:1080px;margin:28px auto 0;
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:18px 22px;
+}
+.boot-order-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--purple);margin-bottom:14px;}
+.boot-steps{display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
+.boot-step{
+  display:flex;align-items:center;gap:8px;
+  background:var(--surface-2);border:1px solid var(--border);border-radius:8px;
+  padding:8px 14px;
+}
+.step-num{
+  width:22px;height:22px;border-radius:50%;
+  background:var(--purple-d);border:1px solid var(--purple-b);
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:var(--purple);font-family:var(--mono);
+  flex-shrink:0;
+}
+.step-info{display:flex;flex-direction:column;gap:1px;}
+.step-name{font-size:12px;font-weight:600;color:var(--text);}
+.step-port{font-family:var(--mono);font-size:10px;color:var(--muted);}
+.boot-arrow{color:var(--faint);font-size:16px;padding:0 2px;}
+
+/* ── LEGEND ── */
+.legend{max-width:1080px;margin:22px auto 0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;}
+.leg{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted);
+  background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:4px 12px;}
+.leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+
+/* ── FOOTER ── */
+.footer{text-align:center;margin-top:30px;font-size:11px;color:var(--faint);font-family:var(--mono);}
+
+/* two-col layout for gateway + infra */
+.side-by-side{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:0;}
+@media(max-width:680px){.side-by-side{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-mark">🛒</div>
+    <div class="logo-name">NeoCart</div>
+  </div>
+  <div class="tagline">Microservices Architecture · Spring Boot 3 · Spring Cloud · Docker</div>
+</div>
+
+<div class="canvas">
+
+  <!-- ① CLIENT -->
+  <div class="zone z-client">
+    <span class="zone-title">① Client Layer</span>
+    <div class="row">
+      <div class="node ac-blue">
+        <div class="node-icon">🌐</div>
+        <div class="node-name">NeoCart Frontend</div>
+        <div class="node-desc">Vue.js SPA<br>components · pages · utils</div>
+        <div class="tag">Vue.js</div>
+      </div>
+      <div class="node ac-blue">
+        <div class="node-icon">📱</div>
+        <div class="node-name">External Client</div>
+        <div class="node-desc">Browser / Mobile<br>HTTP REST calls</div>
+        <div class="tag">HTTP / HTTPS</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bridge">
+    <div class="bridge-line"></div>
+    <div class="bridge-center">
+      <div class="bridge-shaft"></div>
+      <div class="bridge-arrow"></div>
+      <div class="bridge-label">HTTP · JWT Bearer Token</div>
+    </div>
+    <div class="bridge-line"></div>
+  </div>
+
+  <!-- ② GATEWAY -->
+  <div class="zone z-gateway">
+    <span class="zone-title">② API Gateway</span>
+    <div class="row">
+      <div class="node ac-teal" style="max-width:100%;width:100%;flex-direction:row;align-items:center;gap:14px;text-align:left;padding:15px 20px;">
+        <div class="port">:8080</div>
+        <div class="node-icon" style="font-size:22px;width:44px;height:44px;">🔀</div>
+        <div style="flex:1;">
+          <div class="node-name" style="text-align:left;font-size:13px;">Spring Cloud Gateway</div>
+          <div class="node-desc" style="text-align:left;margin-top:4px;">Single entry point for all external traffic · Route resolution via Eureka service names<br>Load balancing · Request forwarding to microservices</div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+            <div class="tag ac-teal" style="display:inline-block;">Spring Cloud Gateway</div>
+            <div class="tag ac-teal" style="display:inline-block;">Load Balancer</div>
+            <div class="tag ac-teal" style="display:inline-block;">Route Filter</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- JWT band -->
+    <div class="jwt-band">
+      <span style="font-size:18px">🔐</span>
+      <span><strong>Spring Security + JWT</strong> — Gateway validates <code>Authorization: Bearer &lt;token&gt;</code> before routing. Token issued by <code>user-service</code> on login.</span>
+    </div>
+  </div>
+
+  <div class="bridge">
+    <div class="bridge-line"></div>
+    <div class="bridge-center">
+      <div class="bridge-shaft"></div>
+      <div class="bridge-arrow"></div>
+      <div class="bridge-label">Eureka service discovery lookup</div>
+    </div>
+    <div class="bridge-line"></div>
+  </div>
+
+  <!-- ③ INFRA (side-by-side) -->
+  <div class="side-by-side">
+
+    <div class="zone z-infra" style="margin-bottom:0;">
+      <span class="zone-title">③ Service Registry</span>
+      <span class="order-badge">Starts first · :8761</span>
+      <div class="row" style="margin-top:20px;">
+        <div class="node ac-purple" style="max-width:100%;width:100%;">
+          <div class="port">:8761</div>
+          <div class="node-icon">🔍</div>
+          <div class="node-name">Discovery Server</div>
+          <div class="node-desc">Netflix Eureka<br>All services self-register on startup<br>Gateway resolves service names here</div>
+          <div class="tag">Netflix Eureka</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="zone z-infra" style="margin-bottom:0;">
+      <span class="zone-title">③ Config Server</span>
+      <span class="order-badge" style="left:auto;right:18px;">Starts 2nd · :8888</span>
+      <div class="row" style="margin-top:20px;">
+        <div class="node ac-purple" style="max-width:100%;width:100%;">
+          <div class="port">:8888</div>
+          <div class="node-icon">⚙️</div>
+          <div class="node-name">Config Server</div>
+          <div class="node-desc">Spring Cloud Config<br>Centralised configuration store<br>All services fetch config at startup</div>
+          <div class="tag">Spring Cloud Config</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="bridge">
+    <div class="bridge-line"></div>
+    <div class="bridge-center">
+      <div class="bridge-shaft"></div>
+      <div class="bridge-arrow"></div>
+      <div class="bridge-label">Routed HTTP calls (RestTemplate + Eureka service names)</div>
+    </div>
+    <div class="bridge-line"></div>
+  </div>
+
+  <!-- ④ MICROSERVICES -->
+  <div class="zone z-services">
+    <span class="zone-title">④ Microservices</span>
+    <div class="row">
+
+      <div class="node ac-green">
+        <div class="port">:8080</div>
+        <div class="node-icon">👤</div>
+        <div class="node-name">User Service</div>
+        <div class="node-desc">Registration &amp; Login<br>JWT token issuance<br>Profile management</div>
+        <div class="tag">user-service</div>
+      </div>
+
+      <div class="node ac-orange">
+        <div class="port">:8081</div>
+        <div class="node-icon">📦</div>
+        <div class="node-name">Product Service</div>
+        <div class="node-desc">Product catalogue<br>Search &amp; details<br>Inventory info</div>
+        <div class="tag">product-service</div>
+      </div>
+
+      <div class="node ac-cyan">
+        <div class="port">:8082</div>
+        <div class="node-icon">🛒</div>
+        <div class="node-name">Cart Service</div>
+        <div class="node-desc">Add / remove items<br>Cart state management<br>Calls Product Service</div>
+        <div class="tag">cart-service</div>
+      </div>
+
+    </div>
+
+    <!-- RestTemplate comm band -->
+    <div class="comm-band">
+      <span style="font-size:16px">🔄</span>
+      <span><strong>Inter-service Communication</strong> — <strong>RestTemplate</strong> with Eureka service name resolution. e.g., Cart Service calls Product Service via <code style="font-family:var(--mono);font-size:10px;color:var(--cyan);background:rgba(103,232,249,0.1);padding:1px 5px;border-radius:4px;">http://product-service/api/products/{id}</code></span>
+    </div>
+
+    <!-- Docker network band -->
+    <div class="net-band">
+      <span style="font-size:16px">🐳</span>
+      <span>All containers share <strong>neocart-network</strong> (bridge driver) — internal DNS resolution by Docker. No external exposure needed for inter-service calls. <code>depends_on: discovery-server, config-server</code></span>
+    </div>
+
+  </div>
+
+  <div class="bridge">
+    <div class="bridge-line"></div>
+    <div class="bridge-center">
+      <div class="bridge-shaft"></div>
+      <div class="bridge-arrow"></div>
+      <div class="bridge-label">JDBC / Spring Data JPA</div>
+    </div>
+    <div class="bridge-line"></div>
+  </div>
+
+  <!-- ⑤ DATA -->
+  <div class="zone z-data">
+    <span class="zone-title">⑤ Data Layer</span>
+    <div class="row">
+
+      <div class="node ac-yellow">
+        <div class="node-icon">🗄️</div>
+        <div class="node-name">User DB</div>
+        <div class="node-desc">Users · credentials<br>Profiles · roles<br>JWT secret mgmt</div>
+        <div class="tag">MySQL</div>
+      </div>
+
+      <div class="node ac-yellow">
+        <div class="node-icon">🗄️</div>
+        <div class="node-name">Product DB</div>
+        <div class="node-desc">Product catalogue<br>Categories · images<br>Inventory counts</div>
+        <div class="tag">MySQL</div>
+      </div>
+
+      <div class="node ac-orange" style="position:relative;">
+        <div class="node-icon">🗄️</div>
+        <div class="node-name">Cart DB</div>
+        <div class="node-desc">Cart items · quantities<br>User ↔ product mapping</div>
+        <div class="tag">MySQL</div>
+        <div style="margin-top:6px;font-size:10px;color:var(--orange);font-family:var(--mono);background:rgba(251,146,60,0.1);border:1px solid rgba(251,146,60,0.25);border-radius:5px;padding:2px 7px;">⚠ Redis planned</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ⑥ CI/CD -->
+  <div style="margin-top:18px;" class="zone z-cicd">
+    <span class="zone-title">⑥ CI/CD — GitHub Actions</span>
+    <div class="row">
+      <div class="node ac-pink">
+        <div class="node-icon">⚡</div>
+        <div class="node-name">GitHub Actions</div>
+        <div class="node-desc">.github/workflows/<br>Build &amp; test on push</div>
+        <div class="tag">CI/CD</div>
+      </div>
+      <div class="node ac-pink">
+        <div class="node-icon">📋</div>
+        <div class="node-name">Issue Templates</div>
+        <div class="node-desc">.github/ISSUE_TEMPLATE/<br>Bug · Feature templates</div>
+        <div class="tag">GitHub</div>
+      </div>
+      <div class="node ac-pink">
+        <div class="node-icon">🐳</div>
+        <div class="node-name">Docker Compose</div>
+        <div class="node-desc">docker-compose.yml<br>Full stack local run<br>neocart-network (bridge)</div>
+        <div class="tag">Docker</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end canvas -->
+
+<!-- DOCKER STARTUP ORDER -->
+<div class="boot-order">
+  <div class="boot-order-title">🐳 Docker Compose — Startup Order (depends_on chain)</div>
+  <div class="boot-steps">
+    <div class="boot-step">
+      <div class="step-num">1</div>
+      <div class="step-info">
+        <div class="step-name">Discovery Server</div>
+        <div class="step-port">:8761 · Eureka</div>
+      </div>
+    </div>
+    <div class="boot-arrow">→</div>
+    <div class="boot-step">
+      <div class="step-num">2</div>
+      <div class="step-info">
+        <div class="step-name">Config Server</div>
+        <div class="step-port">:8888 · Spring Cloud Config</div>
+      </div>
+    </div>
+    <div class="boot-arrow">→</div>
+    <div class="boot-step">
+      <div class="step-num">3</div>
+      <div class="step-info">
+        <div class="step-name">User Service</div>
+        <div class="step-port">:8080</div>
+      </div>
+    </div>
+    <div class="boot-arrow">→</div>
+    <div class="boot-step">
+      <div class="step-num">3</div>
+      <div class="step-info">
+        <div class="step-name">Product Service</div>
+        <div class="step-port">:8081</div>
+      </div>
+    </div>
+    <div class="boot-arrow">→</div>
+    <div class="boot-step">
+      <div class="step-num">3</div>
+      <div class="step-info">
+        <div class="step-name">Cart Service</div>
+        <div class="step-port">:8082</div>
+      </div>
+    </div>
+    <div style="margin-left:8px;font-size:11px;color:var(--muted);">Steps at the same number start in parallel after their dependency is healthy.</div>
+  </div>
+</div>
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="leg"><div class="leg-dot" style="background:var(--blue)"></div>Frontend / Client</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--teal)"></div>API Gateway</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--red)"></div>Spring Security + JWT</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--purple)"></div>Eureka + Config Server</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--green)"></div>User Service</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--orange)"></div>Product Service</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--cyan)"></div>Cart Service</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--yellow)"></div>MySQL Databases</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--pink)"></div>CI/CD · Docker</div>
+</div>
+
+<div class="footer">kautham-thiyagu / Neocart-develop · Architecture Diagram · Generated June 2026</div>
+
+</body>
+</html>
